@@ -137,3 +137,36 @@
 .eicm-page .web-form-footer .btn { margin: 0 !important; }
 .eicm-page .web-form-footer + div .btn-previous,
 .eicm-page .web-form-footer + div .btn-next { display: none; }
+
+/* ---- consistent input borders (override Frappe web form's borderless grey inputs) ---- */
+.eicm-page .eicm-main input.form-control,
+.eicm-page .eicm-main select.form-control,
+.eicm-page .eicm-main textarea.form-control,
+.eicm-page .eicm-main .form-control,
+.eicm-page .eicm-main .frappe-control .input-with-feedback,
+.eicm-page .eicm-main .frappe-control[data-fieldtype="Select"] select,
+.eicm-page .eicm-main .frappe-control[data-fieldtype="Date"] input {
+	border: 1px solid #cfd8e3 !important;
+	border-radius: 9px !important;
+	background-color: #fff !important;
+	box-shadow: none !important;
+	min-height: 46px;
+	outline: none;
+}
+.eicm-page .eicm-main .form-control:focus,
+.eicm-page .eicm-main .input-with-feedback:focus,
+.eicm-page .eicm-main select:focus {
+	border-color: #0a6fb8 !important;
+	box-shadow: 0 0 0 3px rgba(10,111,184,.15) !important;
+}
+.eicm-page .eicm-main .has-error .form-control,
+.eicm-page .eicm-main .has-error .input-with-feedback { border-color: #e5484d !important; }
+.eicm-page .eicm-main .form-control[readonly],
+.eicm-page .eicm-main .form-control[disabled] { background-color: #f6f8fa !important; }
+/* Check box keeps native look */
+.eicm-page .eicm-main .frappe-control[data-fieldtype="Check"] input[type="checkbox"] {
+	min-height: 0 !important; width: 18px; height: 18px; border: 1px solid #9aa8b6 !important; border-radius: 4px !important;
+}
+/* Attach drop zones: one dashed border only */
+.eicm-page .eicm-main .frappe-control[data-fieldtype="Attach"] .form-control,
+.eicm-page .eicm-main .frappe-control[data-fieldtype="Attach"] .input-with-feedback { border: 0 !important; min-height: 0; background: transparent !important; }

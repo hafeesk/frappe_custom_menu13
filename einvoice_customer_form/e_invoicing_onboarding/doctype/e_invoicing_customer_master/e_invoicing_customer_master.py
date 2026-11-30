@@ -50,10 +50,15 @@ class EInvoicingCustomerMaster(Document):
 			self.country = "United Arab Emirates"
 		if self.asp_status == "No":
 			self.asp_name = None
+		if self.vat_registered == "No":
+			self.trn = None
+			self.trc_attachment = None
 
 	def validate_ids(self):
 		if not re.fullmatch(r"\d{10}", self.tin or ""):
 			frappe.throw(_("TIN must be exactly 10 digits."))
+		if self.vat_registered == "Yes" and not self.trn:
+			frappe.throw(_("Please enter your Tax Registration Number (TRN), since you are registered with VAT."))
 		if self.trn:
 			if not re.fullmatch(r"\d{15}", self.trn):
 				frappe.throw(_("TRN must be exactly 15 digits."))
@@ -70,7 +75,9 @@ class EInvoicingCustomerMaster(Document):
 
 	def validate_contact(self):
 		validate_email_address(self.email_id, throw=True)
-		if not re.fullmatch(r"\+\d{8,15}", self.mobile_no or ""):
+		if self.mobile_no in ("+971", "+"):
+			self.mobile_no = None
+		if self.mobile_no and not re.fullmatch(r"\+\d{8,15}", self.mobile_no):
 			frappe.throw(_("Please enter the mobile number with the country code, e.g. +971 50 123 4567."))
 
 	def validate_attachments(self):
@@ -78,6 +85,8 @@ class EInvoicingCustomerMaster(Document):
 		# uploaded files and save again: only check files once they are real File URLs.
 		first_web_form_insert = self.is_new() and frappe.flags.in_web_form
 		for field in ATTACH_FIELDS:
+			if field == "trc_attachment" and self.vat_registered != "Yes":
+				continue
 			url = self.get(field)
 			label = self.meta.get_label(field)
 			if not url:
@@ -113,7 +122,7 @@ class EInvoicingCustomerMaster(Document):
 			{"link_doctype": "Customer", "link_name": cust.name, "parenttype": "Address"}, "parent")
 		addr = frappe.get_doc("Address", addr_name) if addr_name else frappe.new_doc("Address")
 		addr.update({
-			"address_title": self.legal_name,
+			"address_title": self.legal_name or cust.customer_name,
 			"address_type": "Billing",
 			"address_line1": self.building_name,
 			"address_line2": self.street,
@@ -131,9 +140,10 @@ class EInvoicingCustomerMaster(Document):
 		contact_name = frappe.db.get_value("Contact Email", {"email_id": self.email_id}, "parent")
 		contact = frappe.get_doc("Contact", contact_name) if contact_name else frappe.new_doc("Contact")
 		if not contact_name:
-			contact.first_name = self.contact_person
+			contact.first_name = self.contact_person or self.email_id.split("@")[0]
 			contact.add_email(self.email_id, is_primary=1)
-			contact.add_phone(self.mobile_no, is_primary_mobile_no=1)
+			if self.mobile_no:
+				contact.add_phone(self.mobile_no, is_primary_mobile_no=1)
 		if not any(l.link_doctype == "Customer" and l.link_name == cust.name for l in contact.links):
 			contact.append("links", {"link_doctype": "Customer", "link_name": cust.name})
 		contact.save()

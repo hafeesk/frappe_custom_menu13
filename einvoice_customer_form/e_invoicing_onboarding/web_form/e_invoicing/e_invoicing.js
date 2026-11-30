@@ -15,15 +15,15 @@ function init(wf) {
 	const ALLOWED = ["pdf", "jpg", "jpeg", "png"];
 	const SECTIONS = [
 		{ fn: "sec_company", label: __("Company & registration"), sub: __("As shown on your trade licence or cabinet decision."),
-			req: ["legal_name", "registration_type", "issuing_authority", "tl_cd_number", "tin", "peppol_participant_id"] },
-		{ fn: "sec_address", label: __("Registered address"), sub: __("The address on your trade licence or tax registration."),
+			req: ["issuing_authority", "tl_cd_number", "vat_registered", "tin"] },
+		{ fn: "sec_address", label: __("Registered business address"), sub: __("The address on your trade licence or tax registration."),
 			req: ["building_name", "street", "area", "emirate", "country"] },
 		{ fn: "sec_contact", label: __("Contact details"), sub: __("Who we should contact about e-Invoicing."),
-			req: ["contact_person", "email_id", "mobile_no"] },
+			req: ["email_id"] },
 		{ fn: "sec_golive", label: __("e-Invoicing go-live"), sub: __("Your Accredited Service Provider and planned go-live."),
-			req: ["asp_status", "expected_go_live_date"] },
+			req: [] },
 		{ fn: "sec_attachments", label: __("Attachments"), sub: __("Please attach clear copies of the following. PDF, JPG or PNG, up to 10 MB each."),
-			req: ["trade_license_attachment", "trc_attachment"] },
+			req: ["trade_license_attachment"] },
 		{ fn: "sec_declaration", label: __("Declaration"), sub: "",
 			req: ["agree_declaration"] },
 	];
@@ -73,6 +73,12 @@ function init(wf) {
 		if (trn.length === 15 && !wf.get_value("tin")) wf.set_value("tin", trn.slice(0, 10));
 	});
 	wf.on("emirate", () => toggle_country());
+	wf.on("vat_registered", (f, value) => {
+		if (value !== "Yes") {
+			wf.set_value("trn", "");
+			wf.set_value("trc_attachment", "");
+		}
+	});
 	["trade_license_attachment", "trc_attachment"].forEach((fn) =>
 		wf.on(fn, (f, value) => {
 			if (!value) return;
@@ -97,10 +103,13 @@ function init(wf) {
 		const v = wf.get_values(true) || {};
 		const errors = [];
 		if (!/^\d{10}$/.test((v.tin || "").trim())) errors.push(__("TIN must be exactly 10 digits."));
-		if (v.trn && !/^\d{15}$/.test(v.trn.replace(/\s/g, ""))) errors.push(__("TRN must be exactly 15 digits."));
-		if (!/^0235:\d{10}$/.test((v.peppol_participant_id || "").trim()))
+		if (v.vat_registered === "Yes" && !(v.trn || "").trim()) errors.push(__("Please enter your TRN, since you are registered with VAT."));
+		if (v.vat_registered === "Yes" && !v.trc_attachment) errors.push(__("Please attach your VAT Certificate."));
+		if (v.vat_registered === "Yes" && v.trn && !/^\d{15}$/.test(v.trn.replace(/\s/g, ""))) errors.push(__("TRN must be exactly 15 digits."));
+		if (v.peppol_participant_id && !/^0235:\d{10}$/.test(v.peppol_participant_id.trim()))
 			errors.push(__("Peppol Participant ID must look like 0235:1000011930."));
-		if (!/^\+\d{8,15}$/.test((v.mobile_no || "").replace(/[\s\-()]/g, "")))
+		const mob = (v.mobile_no || "").replace(/[\s\-()]/g, "");
+		if (mob && mob !== "+971" && !/^\+\d{8,15}$/.test(mob))
 			errors.push(__("Enter the mobile number with the country code, e.g. +971 50 123 4567."));
 		if (!v.agree_declaration) errors.push(__("Please tick the declaration."));
 		if (errors.length) {
