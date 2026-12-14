@@ -1,6 +1,17 @@
 /* UAE e-Invoicing — Customer Master Data Form (guest web form) */
 /* Frappe v13: this file is injected after web_form.bundle.js, whose frappe.ready
    handler builds the form first, so wait for frappe.web_form instead of after_load. */
+/* v13 web forms load Vue's development build, and Frappe's own FilePreview.vue
+   passes stroke="3" (a string) to ProgressRing's Number prop. Hide only that warning. */
+if (window.Vue && Vue.config) {
+	const prev = Vue.config.warnHandler;
+	Vue.config.warnHandler = function (msg, vm, trace) {
+		if (/Invalid prop: type check failed for prop "(stroke|radius)"/.test(msg)) return;
+		if (prev) return prev(msg, vm, trace);
+		console.error("[Vue warn]: " + msg + trace);
+	};
+}
+
 frappe.ready(function () {
 	let tries = 0;
 	(function wait() {
@@ -39,13 +50,36 @@ function init(wf) {
 	};
 	const fileName = (v) => (v || "").split(",data:")[0].split("?")[0];
 
-	// Attach control merges df.options into the uploader: restrict types and size
+	// File upload (v13). Guests can't POST to /api/method/upload_file unless
+	// "Allow Guests to Upload Files" is on (it silently returns nothing and the
+	// Attach control throws). Instead read the file in the browser and send it with
+	// the form as "name,data:...": v13's web_form.accept() saves it as a File attached
+	// to the new document, and the doctype then makes it private (see on_update).
+	const MAX_BYTES = 10 * 1024 * 1024;
 	["trade_license_attachment", "trc_attachment"].forEach((fn) => {
 		const f = field(fn);
 		if (!f) return;
 		f.df.options = Object.assign({}, typeof f.df.options === "object" ? f.df.options : {}, {
 			disable_file_browser: true,
-			restrictions: { allowed_file_types: [".pdf", ".jpg", ".jpeg", ".png"], max_file_size: 10 * 1024 * 1024 },
+			as_dataurl: true,
+			restrictions: { allowed_file_types: [".pdf", ".jpg", ".jpeg", ".png"] },
+			on_success: (file) => {
+				if (!file || !file.dataurl) {
+					frappe.msgprint(__("The file could not be read. Please try again."));
+					return;
+				}
+				const name = (file.name || "document").replace(/,/g, " ");
+				const ext = name.split(".").pop().toLowerCase();
+				if (!ALLOWED.includes(ext)) {
+					frappe.msgprint(__("Only PDF, JPG or PNG files are accepted."));
+					return;
+				}
+				if (file.file_obj && file.file_obj.size > MAX_BYTES) {
+					frappe.msgprint(__("{0} is larger than 10 MB. Please attach a smaller copy.", [esc(name)]));
+					return;
+				}
+				f.set_value(`${name},${file.dataurl}`);
+			},
 		});
 	});
 
@@ -64,23 +98,26 @@ function init(wf) {
 			});
 
 	// ---------- field behaviour ----------
-	wf.on("tin", (f, value) => {
+	// v13's wf.on() throws if the field isn't on the form, which would stop this script
+	const on = (fn, h) => { if (field(fn) && field(fn).df) wf.on(fn, h); };
+	on("tin", (f, value) => {
 		const tin = (value || "").replace(/\D/g, "").slice(0, 10);
 		if (tin.length === 10) wf.set_value("peppol_participant_id", "0235:" + tin);
 	});
-	wf.on("trn", (f, value) => {
+	on("trn", (f, value) => {
 		const trn = (value || "").replace(/\D/g, "");
 		if (trn.length === 15 && !wf.get_value("tin")) wf.set_value("tin", trn.slice(0, 10));
 	});
-	wf.on("emirate", () => toggle_country());
-	wf.on("vat_registered", (f, value) => {
+	on("emirate", () => toggle_country());
+	on("vat_registered", (f, value) => {
 		if (value !== "Yes") {
 			wf.set_value("trn", "");
 			wf.set_value("trc_attachment", "");
 		}
 	});
 	["trade_license_attachment", "trc_attachment"].forEach((fn) =>
-		wf.on(fn, (f, value) => {
+		on(fn, (f, value) => {
+			$(f.wrapper || f.$wrapper).toggleClass("eicm-has-file", !!value);
 			if (!value) return;
 			const ext = fileName(value).split(".").pop().toLowerCase();
 			if (!ALLOWED.includes(ext)) {
@@ -192,6 +229,17 @@ function init(wf) {
 			const title = $h.text().trim() || s.label;
 			$h.html(`<span class="eicm-badge">${i + 1}</span><div><div class="eicm-title">${esc(title)}</div>${s.sub ? `<div class="eicm-sub">${s.sub}</div>` : ""}</div>`)
 				.addClass("eicm-head").removeClass("collapsible collapsed");
+		});
+
+		// unlabelled sections only split columns: move their rows into the card above
+		let $card = $();
+		$form.find(".form-section").each(function () {
+			const $s = $(this);
+			if ($s.hasClass("eicm-section")) $card = $s;
+			else if ($card.length) {
+				$s.children(".section-body").addClass("eicm-sub-body").appendTo($card);
+				$s.addClass("eicm-merged");
+			}
 		});
 
 		// declaration text above the checkbox

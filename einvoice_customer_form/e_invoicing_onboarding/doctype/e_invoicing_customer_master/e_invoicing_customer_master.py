@@ -29,7 +29,57 @@ class EInvoicingCustomerMaster(Document):
 		if not self.agree_declaration:
 			frappe.throw(_("Please tick the declaration before submitting."))
 
+	def on_update(self):
+		self.secure_attachments()
+
 	# ------------------------------------------------------------------
+	def secure_attachments(self):
+		"""Keep the customer's documents private and readable only by staff.
+
+		v13 web forms save attachments as public Files owned by Guest, and Frappe lets
+		anyone open a private File whose owner is Guest. Attach any loose File the
+		fields point to, hand it to Administrator and copy public ones to /private/files.
+		"""
+		from frappe.core.doctype.file.file import delete_file
+
+		urls = {f: self.get(f) for f in ATTACH_FIELDS
+			if self.get(f) and self.get(f).startswith(("/files/", "/private/files/"))}
+		for field, url in urls.items():
+			loose = frappe.db.get_value("File", {"file_url": url, "attached_to_name": ("is", "not set")}, "name")
+			if loose:
+				frappe.db.set_value("File", loose, {
+					"attached_to_doctype": self.doctype, "attached_to_name": self.name,
+					"attached_to_field": field}, update_modified=False)
+
+		files = frappe.get_all("File", fields=["name", "file_url", "is_private", "owner"],
+			filters={"attached_to_doctype": self.doctype, "attached_to_name": self.name, "is_folder": 0})
+		for f in files:
+			if f.owner == "Guest":
+				frappe.db.set_value("File", f.name, "owner", "Administrator", update_modified=False)
+			if f.is_private or not f.file_url:
+				continue
+			# Copy rather than move: moving can overwrite another customer's private file
+			# with the same name. A new private File gets a unique name on disk.
+			old = frappe.get_doc("File", f.name)
+			new = frappe.get_doc({
+				"doctype": "File",
+				"file_name": old.file_name,
+				"attached_to_doctype": self.doctype,
+				"attached_to_name": self.name,
+				"attached_to_field": old.attached_to_field,
+				"is_private": 1,
+				"content": old.get_content(),
+			})
+			new.flags.ignore_permissions = True
+			new.insert()
+			new.db_set("owner", "Administrator", update_modified=False)
+			frappe.db.sql("delete from `tabFile` where name=%s", old.name)
+			if not frappe.db.exists("File", {"file_url": old.file_url}):
+				delete_file(old.file_url)
+			for field, url in urls.items():
+				if url == old.file_url:
+					self.db_set(field, new.file_url, update_modified=False)
+
 	def resolve_customer(self):
 		"""The customer always comes from the secret ref token, never from browser input."""
 		if frappe.session.user == "Guest" or self.ref:

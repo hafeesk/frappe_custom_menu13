@@ -1,172 +1,150 @@
-/* UAE e-Invoicing customer form — matches the reference layout */
+/* UAE e-Invoicing customer form (Frappe v13 web form). Layout is built in e_invoicing.js. */
 .eicm-page {
 	--eicm-navy: #0b3d6e;
 	--eicm-blue: #0a6fb8;
-	--eicm-sky: #e8f3fb;
-	--eicm-line: #dfe6ee;
+	--eicm-sky: #eaf4fc;
+	--eicm-line: #dde5ee;
+	--eicm-input: #cdd7e2;
 	--eicm-text: #1d2733;
 	--eicm-muted: #5d6b7a;
-	background: #eef2f6;
+	--eicm-bg: #f0f4f8;
+	--eicm-width: 1200px;
+	background: var(--eicm-bg);
+	color: var(--eicm-text);
 }
-.eicm-page .web-form-container,
-.eicm-page .web-form-wrapper { background: transparent; box-shadow: none; border: 0; padding: 0; max-width: none; }
 
-/* hero */
-.eicm-hero { background: linear-gradient(120deg, #06305a 0%, #0a4f8a 60%, #0b6aa8 100%); color: #fff; margin: 0 calc(50% - 50vw) 24px; padding: 36px 0 44px; }
-.eicm-hero-inner { max-width: 1180px; margin: 0 auto; padding: 0 20px; display: flex; gap: 28px; align-items: flex-start; }
-.eicm-logo { background: #fff; border-radius: 14px; padding: 18px 22px; min-width: 200px; display: flex; align-items: center; justify-content: center; }
-.eicm-logo img { max-height: 48px; max-width: 170px; }
-.eicm-company { color: #b9d8f2; font-weight: 600; font-size: 14px; }
-.eicm-hero h1 { color: #fff; font-size: 30px; font-weight: 700; margin: 6px 0 10px; }
-.eicm-hero p { color: #dbe9f6; max-width: 760px; line-height: 1.6; }
-.eicm-pills { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 14px; }
-.eicm-pill { border: 1px solid rgba(255,255,255,.35); background: rgba(255,255,255,.1); border-radius: 999px; padding: 7px 14px; font-size: 13px; }
+/* ---------- page frame (v13 markup) ---------- */
+.eicm-page main.container { max-width: var(--eicm-width) !important; width: 94% !important; margin-top: 0 !important; padding-left: 0 !important; padding-right: 0 !important; }
+.eicm-page main.container > .d-flex:first-child,
+.eicm-page #introduction,
+.eicm-page [role="form"] > hr { display: none !important; }
+.eicm-page .page_content,
+.eicm-page .web-form,
+.eicm-page .web-form-wrapper,
+.eicm-page .form-layout,
+.eicm-page .form-page { background: transparent !important; border: 0 !important; box-shadow: none !important; padding: 0 !important; margin: 0 !important; max-width: none !important; }
 
-/* shell */
-.eicm-shell { display: grid; grid-template-columns: 290px 1fr; gap: 28px; max-width: 1180px; margin: 0 auto; align-items: start; }
-.eicm-aside { position: sticky; top: 16px; display: flex; flex-direction: column; gap: 16px; }
+/* ---------- hero ---------- */
+.eicm-hero { background: linear-gradient(120deg, #06305a 0%, #0a4f8a 55%, #0b6aa8 100%); color: #fff; margin: 0 calc(50% - 50vw) 28px; padding: 40px 0 46px; }
+.eicm-hero-inner { max-width: var(--eicm-width); width: 94%; margin: 0 auto; display: flex; gap: 28px; align-items: center; }
+.eicm-logo { background: #fff; border-radius: 14px; padding: 16px 20px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+.eicm-logo img { max-height: 52px; max-width: 170px; }
+.eicm-company { color: #b9d8f2; font-weight: 600; font-size: 13px; letter-spacing: .04em; text-transform: uppercase; }
+.eicm-hero h1 { color: #fff; font-size: 30px; font-weight: 700; margin: 6px 0 10px; line-height: 1.25; }
+.eicm-hero p { color: #dbe9f6; max-width: 780px; line-height: 1.6; margin: 0; }
+.eicm-pills { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 18px; }
+.eicm-pill { border: 1px solid rgba(255,255,255,.3); background: rgba(255,255,255,.1); border-radius: 999px; padding: 6px 14px; font-size: 13px; }
+
+/* ---------- two-column shell ---------- */
+.eicm-shell { display: grid; grid-template-columns: 280px minmax(0, 1fr); gap: 28px; align-items: start; }
+.eicm-shell.eicm-no-aside { grid-template-columns: minmax(0, 1fr); max-width: 880px; margin: 0 auto; }
+.eicm-main { min-width: 0; }
+.eicm-aside { position: sticky; top: 20px; display: flex; flex-direction: column; gap: 16px; }
 .eicm-card { background: #fff; border: 1px solid var(--eicm-line); border-radius: 14px; padding: 20px; box-shadow: 0 1px 2px rgba(16,40,70,.04); }
-.eicm-bar { height: 8px; border-radius: 8px; background: #e6ecf2; overflow: hidden; }
-.eicm-bar span { display: block; height: 100%; width: 0; background: linear-gradient(90deg, var(--eicm-navy), var(--eicm-blue)); transition: width .3s; }
-.eicm-count { font-size: 13px; color: var(--eicm-muted); margin: 10px 0 12px; }
-.eicm-nav { display: flex; align-items: center; gap: 12px; padding: 9px 10px; border-radius: 10px; color: var(--eicm-text) !important; text-decoration: none !important; }
-.eicm-nav:hover { background: #f1f5f9; }
-.eicm-num { width: 28px; height: 28px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; background: var(--eicm-sky); border: 1px solid #bfdcf2; color: var(--eicm-navy); font-size: 13px; font-weight: 600; flex-shrink: 0; }
-.eicm-nav.done .eicm-num { background: #1f9d55; border-color: #1f9d55; color: #fff; }
-.eicm-details h6, .eicm-help h6 { font-size: 13px; letter-spacing: .06em; text-transform: uppercase; color: var(--eicm-muted); margin-bottom: 10px; }
-.eicm-details label { display: block; font-size: 12px; color: var(--eicm-muted); margin: 10px 0 2px; }
-.eicm-details div { font-weight: 600; color: var(--eicm-text); }
+.eicm-details h6, .eicm-help h6 { font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--eicm-muted); margin: 0 0 12px; }
+.eicm-details label { display: block; font-size: 12px; color: var(--eicm-muted); margin: 12px 0 2px; }
+.eicm-details label:first-of-type { margin-top: 0; }
+.eicm-details div { font-weight: 600; font-variant-numeric: tabular-nums; word-break: break-all; }
+.eicm-help p { margin: 0; line-height: 1.55; }
 .eicm-help a { color: var(--eicm-blue); text-decoration: underline; }
-
 .eicm-banner { background: var(--eicm-sky); border: 1px solid #c7e1f5; color: #0b4f86; border-radius: 12px; padding: 14px 18px; margin-bottom: 20px; }
 
-/* section cards */
-.eicm-main .form-section { background: #fff; border: 1px solid var(--eicm-line) !important; border-radius: 14px; padding: 22px 26px !important; margin-bottom: 20px !important; }
-.eicm-main .form-section.eicm-cont { border-top: 0 !important; border-top-left-radius: 0; border-top-right-radius: 0; margin-top: -34px !important; padding-top: 4px !important; }
-.eicm-main .form-section.eicm-section:has(+ .form-section.eicm-cont) { border-bottom-left-radius: 0; border-bottom-right-radius: 0; }
-.eicm-head { display: flex !important; gap: 16px; align-items: flex-start; margin-bottom: 18px !important; padding: 0 !important; }
-.eicm-badge { width: 40px; height: 40px; border-radius: 9px; background: linear-gradient(135deg, var(--eicm-navy), var(--eicm-blue)); color: #fff; display: inline-flex; align-items: center; justify-content: center; font-weight: 700; flex-shrink: 0; }
-.eicm-title { font-size: 20px; font-weight: 700; color: var(--eicm-navy); }
+/* ---------- section cards ---------- */
+.eicm-main .form-section { margin: 0 !important; }
+.eicm-main .form-section.eicm-merged { display: none !important; }
+.eicm-main .form-section.eicm-section { display: block; background: #fff; border: 1px solid var(--eicm-line) !important; border-radius: 14px; padding: 26px 28px 10px !important; margin: 0 0 20px !important; box-shadow: 0 1px 2px rgba(16,40,70,.04); }
+.eicm-main .form-section .section-body { display: flex; flex-wrap: wrap; margin: 0 -12px; width: calc(100% + 24px); }
+.eicm-main .form-section .form-column { flex: 1 1 0; min-width: 0; padding: 0 12px; max-width: none; }
+.eicm-head { display: flex !important; gap: 14px; align-items: flex-start; margin: 0 0 22px !important; padding: 0 0 18px !important; border-bottom: 1px solid #edf1f5; cursor: default !important; }
+.eicm-head .collapse-indicator { display: none; }
+.eicm-badge { width: 36px; height: 36px; border-radius: 9px; background: linear-gradient(135deg, var(--eicm-navy), var(--eicm-blue)); color: #fff; display: inline-flex; align-items: center; justify-content: center; font-weight: 700; flex-shrink: 0; }
+.eicm-title { font-size: 19px; font-weight: 700; color: var(--eicm-navy); line-height: 1.3; }
 .eicm-sub { font-size: 14px; color: var(--eicm-muted); font-weight: 400; margin-top: 2px; }
 
-.eicm-main .control-label, .eicm-main .form-group .control-label { font-weight: 600; color: var(--eicm-text); font-size: 14px; }
-.eicm-main .form-control { min-height: 46px; border: 1px solid #d6dee7; border-radius: 9px; background: #fff; font-size: 15px; }
-.eicm-main .form-control:focus { border-color: var(--eicm-blue); box-shadow: 0 0 0 3px rgba(10,111,184,.15); }
-.eicm-main .form-control[readonly] { background: #fff; color: var(--eicm-text); }
-.eicm-main .help-box, .eicm-main .help-box p { color: var(--eicm-muted); font-size: 12.5px; }
+/* ---------- fields ---------- */
+.eicm-main .frappe-control { max-width: none !important; }
+.eicm-main .form-group { margin-bottom: 18px; }
+.eicm-main .control-label { font-weight: 600; color: var(--eicm-text); font-size: 14px; margin-bottom: 6px; }
+.eicm-main .help-box, .eicm-main .help-box p { color: var(--eicm-muted); font-size: 12.5px; margin: 6px 0 0; }
 .eicm-muted { color: var(--eicm-muted); font-weight: 400; }
-
-/* registration type cards */
-.eicm-regcards { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
-.eicm-regcard { display: flex; gap: 12px; border: 1px solid #d6dee7; border-radius: 10px; padding: 14px 16px; cursor: pointer; }
-.eicm-regcard b { display: block; color: var(--eicm-navy); font-size: 16px; }
-.eicm-regcard small { color: var(--eicm-muted); }
-.eicm-regcard.active { border-color: var(--eicm-blue); background: #f3f9fe; box-shadow: 0 0 0 2px rgba(10,111,184,.15); }
-.eicm-radio { width: 20px; height: 20px; border-radius: 50%; border: 2px solid #9aa8b6; flex-shrink: 0; margin-top: 2px; }
-.eicm-regcard.active .eicm-radio { border: 6px solid var(--eicm-blue); }
-
-/* attachments as drop zones */
-.eicm-main .frappe-control[data-fieldtype="Attach"] .control-input,
-.eicm-main .frappe-control[data-fieldtype="Attach"] .attached-file { border: 2px dashed #b8c6d4; border-radius: 12px; background: #f8fafc; padding: 26px 16px; text-align: center; }
-.eicm-main .frappe-control[data-fieldtype="Attach"] .btn { background: transparent; border: 0; color: var(--eicm-blue); font-weight: 600; text-decoration: underline; box-shadow: none; }
-.eicm-main .frappe-control[data-fieldtype="Attach"] .btn::before { content: "⬆"; display: block; font-size: 26px; color: var(--eicm-blue); text-decoration: none; margin-bottom: 6px; }
-
-/* declaration */
-.eicm-decl { background: #f3f6f9; border-left: 4px solid var(--eicm-blue); border-radius: 8px; padding: 16px 20px; color: #39485a; line-height: 1.6; margin-bottom: 16px; }
-.eicm-main .frappe-control[data-fieldtype="Check"] label { font-weight: 700; font-size: 15px; }
-
-/* footer */
-.eicm-page .web-form-footer { background: #fff; border: 1px solid var(--eicm-line); border-radius: 14px; padding: 22px 26px; display: flex; align-items: center; gap: 20px; }
-.eicm-page .web-form-footer .btn-primary { background: linear-gradient(90deg, var(--eicm-navy), var(--eicm-blue)); border: 0; border-radius: 10px; padding: 12px 30px; font-size: 16px; font-weight: 600; box-shadow: 0 6px 14px rgba(10,79,138,.25); }
-.eicm-page .web-form-footer .btn-primary::after { content: " →"; }
-.eicm-foot-note { color: var(--eicm-muted); font-size: 13px; max-width: 520px; }
-
-/* invalid link */
-.eicm-invalid { max-width: 640px; margin: 40px auto; text-align: center; }
-.eicm-invalid-logo { max-height: 50px; margin-bottom: 8px; }
-.eicm-invalid h2 { color: var(--eicm-navy); margin-top: 10px; }
-
-@media (max-width: 900px) {
-	.eicm-shell { grid-template-columns: 1fr; }
-	.eicm-aside { position: static; }
-	.eicm-hero-inner { flex-direction: column; }
-	.eicm-regcards { grid-template-columns: 1fr; }
-	.eicm-page .web-form-footer { flex-direction: column; align-items: flex-start; }
-}
-
-/* ---- v14 width / alignment fixes ---- */
-[data-doctype="Web Form"] .page-content-wrapper .container .page_content,
-.eicm-page .page_content,
-.eicm-page .page_content > .container,
-.eicm-page .page-content-wrapper .container,
-.eicm-page main .container,
-.eicm-page .web-form-container { max-width: 1240px !important; width: 100% !important; }
-.eicm-page .web-form-container > div[style*="height"] { display: none; }
-[data-doctype="Web Form"] .page-content-wrapper .container .page_content .web-form,
-.eicm-page .web-form,
-.eicm-page .web-form-body,
-.eicm-page .web-form-wrapper { background: transparent !important; border: 0 !important; box-shadow: none !important; padding: 0 !important; margin: 0 !important; max-width: none !important; }
-.eicm-shell { grid-template-columns: 280px minmax(0, 1fr); }
-.eicm-main { min-width: 0; }
-.eicm-main .form-section .section-body { display: flex; flex-wrap: wrap; margin: 0 -12px; }
-.eicm-main .form-section .form-column { flex: 1 1 0; min-width: 0; padding: 0 12px; }
-.eicm-main .form-section.eicm-cont { margin-top: -26px !important; }
-.eicm-regcards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-.eicm-regcard > div { min-width: 0; }
-.eicm-regcard small { display: block; font-size: 13px; line-height: 1.4; margin-top: 2px; }
-.eicm-main .frappe-control[data-fieldtype="Select"] .control-input-wrapper .select-icon { top: 12px; }
-@media (max-width: 900px) {
-	.eicm-main .form-section .section-body { display: block; }
-	.eicm-regcards { grid-template-columns: 1fr; }
-}
-
-.eicm-shell.eicm-no-aside { grid-template-columns: minmax(0, 1fr); max-width: 900px; }
-
-/* wider layout */
-[data-doctype="Web Form"] .page-content-wrapper .container,
-[data-doctype="Web Form"] .page-content-wrapper .container .page_content,
-.eicm-page .web-form-container { max-width: 1480px !important; width: 96% !important; }
-.eicm-shell { max-width: 1480px; grid-template-columns: 300px minmax(0, 1fr); }
-.eicm-shell.eicm-no-aside { max-width: 1480px; }
-.eicm-hero-inner { max-width: 1480px; width: 96%; }
-
-/* ---- v13 markup ---- */
-.eicm-page main.container { max-width: 1480px !important; width: 96% !important; }
-.eicm-page main.container > .d-flex:first-child { display: none !important; }
-.eicm-page .web-form-footer { float: none !important; margin-top: 4px; }
-.eicm-page .web-form-footer .btn { margin: 0 !important; }
-.eicm-page .web-form-footer + div .btn-previous,
-.eicm-page .web-form-footer + div .btn-next { display: none; }
-
-/* ---- consistent input borders (override Frappe web form's borderless grey inputs) ---- */
-.eicm-page .eicm-main input.form-control,
-.eicm-page .eicm-main select.form-control,
-.eicm-page .eicm-main textarea.form-control,
 .eicm-page .eicm-main .form-control,
-.eicm-page .eicm-main .frappe-control .input-with-feedback,
-.eicm-page .eicm-main .frappe-control[data-fieldtype="Select"] select,
-.eicm-page .eicm-main .frappe-control[data-fieldtype="Date"] input {
-	border: 1px solid #cfd8e3 !important;
+.eicm-page .eicm-main .input-with-feedback:not([type="checkbox"]) {
+	border: 1px solid var(--eicm-input) !important;
 	border-radius: 9px !important;
 	background-color: #fff !important;
 	box-shadow: none !important;
-	min-height: 46px;
-	outline: none;
+	min-height: 44px;
+	font-size: 15px;
+	color: var(--eicm-text);
 }
-.eicm-page .eicm-main .form-control:focus,
-.eicm-page .eicm-main .input-with-feedback:focus,
-.eicm-page .eicm-main select:focus {
-	border-color: #0a6fb8 !important;
-	box-shadow: 0 0 0 3px rgba(10,111,184,.15) !important;
-}
-.eicm-page .eicm-main .has-error .form-control,
-.eicm-page .eicm-main .has-error .input-with-feedback { border-color: #e5484d !important; }
+.eicm-page .eicm-main .form-control:focus { border-color: var(--eicm-blue) !important; box-shadow: 0 0 0 3px rgba(10,111,184,.15) !important; outline: none; }
+.eicm-page .eicm-main .has-error .form-control { border-color: #e5484d !important; }
 .eicm-page .eicm-main .form-control[readonly],
-.eicm-page .eicm-main .form-control[disabled] { background-color: #f6f8fa !important; }
-/* Check box keeps native look */
-.eicm-page .eicm-main .frappe-control[data-fieldtype="Check"] input[type="checkbox"] {
-	min-height: 0 !important; width: 18px; height: 18px; border: 1px solid #9aa8b6 !important; border-radius: 4px !important;
+.eicm-page .eicm-main .form-control[disabled] { background-color: #f5f7fa !important; color: var(--eicm-muted); }
+.eicm-main .frappe-control[data-fieldtype="Select"] .select-icon { top: 11px; }
+
+/* registration type as cards */
+.eicm-regcards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-bottom: 18px; }
+.eicm-regcard { display: flex; gap: 12px; border: 1px solid var(--eicm-input); border-radius: 10px; padding: 14px 16px; cursor: pointer; transition: border-color .15s, background .15s; }
+.eicm-regcard:hover { border-color: #9fbfdc; }
+.eicm-regcard > div { min-width: 0; }
+.eicm-regcard b { display: block; color: var(--eicm-navy); font-size: 15px; }
+.eicm-regcard small { display: block; color: var(--eicm-muted); font-size: 13px; line-height: 1.4; margin-top: 2px; }
+.eicm-regcard.active { border-color: var(--eicm-blue); background: #f3f9fe; box-shadow: 0 0 0 3px rgba(10,111,184,.12); }
+.eicm-radio { width: 20px; height: 20px; border-radius: 50%; border: 2px solid #9aa8b6; flex-shrink: 0; margin-top: 1px; }
+.eicm-regcard.active .eicm-radio { border: 6px solid var(--eicm-blue); }
+
+/* ---------- attachments ---------- */
+.eicm-main .frappe-control[data-fieldtype="Attach"] .control-input { border: 2px dashed #b8c6d4; border-radius: 12px; background: #f8fafc; padding: 22px 16px; text-align: center; transition: border-color .15s, background .15s; }
+.eicm-main .frappe-control[data-fieldtype="Attach"] .control-input:hover { border-color: var(--eicm-blue); background: #f3f9fe; }
+.eicm-main .frappe-control[data-fieldtype="Attach"] .btn-attach { background: transparent; border: 0; color: var(--eicm-blue); font-weight: 600; font-size: 14px; box-shadow: none; padding: 0; }
+.eicm-main .frappe-control[data-fieldtype="Attach"] .btn-attach::before { content: ""; display: block; width: 34px; height: 34px; margin: 0 auto 8px; border-radius: 50%; background: var(--eicm-sky) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%230a6fb8' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 16V4M7 9l5-5 5 5M5 20h14'/%3E%3C/svg%3E") center / 18px no-repeat; }
+.eicm-main .frappe-control[data-fieldtype="Attach"] .btn-attach::after { content: " (PDF, JPG or PNG)"; color: var(--eicm-muted); font-weight: 400; }
+/* attached: a solid file chip instead of the drop zone */
+.eicm-main .frappe-control.eicm-has-file .control-input { border: 1px solid #b9dcc6; background: #f2faf5; padding: 12px 14px; text-align: left; }
+.eicm-main .frappe-control[data-fieldtype="Attach"] .attached-file { gap: 12px; }
+.eicm-main .frappe-control[data-fieldtype="Attach"] .attached-file .ellipsis { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.eicm-main .frappe-control[data-fieldtype="Attach"] .attached-file .fa-paperclip { display: none; }
+.eicm-main .frappe-control[data-fieldtype="Attach"] .attached-file .ellipsis::before { content: "✓"; width: 26px; height: 26px; flex-shrink: 0; border-radius: 50%; background: #1f9d55; color: #fff; font-weight: 700; display: inline-flex; align-items: center; justify-content: center; font-size: 14px; }
+.eicm-main .frappe-control[data-fieldtype="Attach"] .attached-file-link { color: var(--eicm-text); font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.eicm-main .frappe-control[data-fieldtype="Attach"] [data-action="reload_attachment"] { display: none !important; }
+.eicm-main .frappe-control[data-fieldtype="Attach"] [data-action="clear_attachment"] { background: #fff; border: 1px solid var(--eicm-input); border-radius: 7px; color: var(--eicm-muted); padding: 4px 12px; font-size: 13px; }
+.eicm-main .frappe-control[data-fieldtype="Attach"] [data-action="clear_attachment"]:hover { color: #c62a2f; border-color: #e5a3a5; }
+
+/* ---------- declaration ---------- */
+.eicm-decl { background: #f4f7fa; border-left: 4px solid var(--eicm-blue); border-radius: 8px; padding: 16px 20px; color: #39485a; line-height: 1.65; margin-bottom: 16px; }
+.eicm-main .frappe-control[data-fieldtype="Check"] .checkbox label { display: flex; align-items: center; gap: 10px; cursor: pointer; margin: 0 0 18px; }
+.eicm-main .frappe-control[data-fieldtype="Check"] .label-area { font-weight: 600; font-size: 15px; color: var(--eicm-text); }
+.eicm-main .frappe-control[data-fieldtype="Check"] input[type="checkbox"] { width: 20px; height: 20px; margin: 0; accent-color: var(--eicm-blue); }
+
+/* ---------- footer ---------- */
+.eicm-page .web-form-footer { float: none !important; background: #fff; border: 1px solid var(--eicm-line); border-radius: 14px; padding: 20px 28px; margin: 0 0 40px; display: flex; align-items: center; gap: 22px; }
+.eicm-page .web-form-footer .btn { margin: 0 !important; }
+.eicm-page .web-form-footer .btn-primary { background: linear-gradient(90deg, var(--eicm-navy), var(--eicm-blue)); border: 0; border-radius: 10px; padding: 12px 30px; font-size: 16px; font-weight: 600; box-shadow: 0 6px 14px rgba(10,79,138,.22); white-space: nowrap; }
+.eicm-page .web-form-footer .btn-primary:hover { filter: brightness(1.08); }
+.eicm-page .web-form-footer .btn-primary::after { content: " →"; }
+.eicm-foot-note { color: var(--eicm-muted); font-size: 13px; line-height: 1.5; }
+.eicm-page .web-form-footer + div .btn-previous,
+.eicm-page .web-form-footer + div .btn-next { display: none; }
+
+/* ---------- invalid link ---------- */
+.eicm-invalid { max-width: 640px; margin: 48px auto; text-align: center; padding: 36px; }
+.eicm-invalid-logo { max-height: 50px; margin-bottom: 10px; }
+.eicm-invalid h2 { color: var(--eicm-navy); margin-top: 10px; }
+
+/* ---------- upload dialog: files are always kept private ---------- */
+.eicm-page .modal .btn-modal-secondary,
+.eicm-page .file-preview button[title="Toggle Public/Private"] { display: none !important; }
+
+@media (max-width: 900px) {
+	.eicm-shell { grid-template-columns: minmax(0, 1fr); }
+	.eicm-aside { position: static; order: 2; }
+	.eicm-hero { padding: 28px 0 32px; }
+	.eicm-hero h1 { font-size: 24px; }
+	.eicm-hero-inner { flex-direction: column; align-items: flex-start; }
+	.eicm-main .form-section .section-body { display: block; margin: 0; width: 100%; }
+	.eicm-main .form-section .form-column { padding: 0; }
+	.eicm-main .form-section.eicm-section { padding: 20px 18px 6px !important; }
+	.eicm-regcards { grid-template-columns: 1fr; }
+	.eicm-page .web-form-footer { flex-direction: column; align-items: stretch; text-align: center; }
 }
-/* Attach drop zones: one dashed border only */
-.eicm-page .eicm-main .frappe-control[data-fieldtype="Attach"] .form-control,
-.eicm-page .eicm-main .frappe-control[data-fieldtype="Attach"] .input-with-feedback { border: 0 !important; min-height: 0; background: transparent !important; }
