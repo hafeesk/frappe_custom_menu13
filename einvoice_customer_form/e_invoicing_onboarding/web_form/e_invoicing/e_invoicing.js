@@ -83,19 +83,34 @@ function init(wf) {
 		});
 	});
 
-	frappe
-			.call({ method: "einvoice_customer_form.api.get_link_info", args: { key }, type: "GET" })
-			.then((r) => {
-				info = r.message || { valid: false, company: {} };
-				if (!info.valid) return render_invalid();
-				wf.set_value("ref", key);
-				Object.entries(info.prefill || {}).forEach(([k, v]) => {
-					if (field(k) && !wf.get_value(k)) wf.set_value(k, v);
-				});
-				build_layout();
-				toggle_country();
-				update_progress();
+	// Build the page design straight away, so it never depends on the link lookup;
+	// the lookup only fills in our company details, the banner and the prefill.
+	try {
+		build_layout();
+	} catch (e) {
+		console.error("e-Invoicing form layout:", e);
+	}
+	if (key) wf.set_value("ref", key);
+	toggle_country();
+	update_progress();
+
+	frappe.call({
+		method: "einvoice_customer_form.api.get_link_info",
+		args: { key },
+		type: "GET",
+		freeze: false,
+		callback: (r) => {
+			info = (r && r.message) || { valid: false, company: {} };
+			if (!info.valid) return render_invalid();
+			Object.entries(info.prefill || {}).forEach(([k, v]) => {
+				if (field(k) && !wf.get_value(k)) wf.set_value(k, v);
 			});
+			fill_company();
+			toggle_country();
+			update_progress();
+		},
+		error: (r) => console.error("e-Invoicing link lookup failed", r), // keep the designed form
+	});
 
 	// ---------- field behaviour ----------
 	// v13's wf.on() throws if the field isn't on the form, which would stop this script
@@ -158,28 +173,12 @@ function init(wf) {
 
 	// ---------- layout ----------
 	function build_layout() {
-		const c = info.company || {};
 		// v13 markup: <main class="container"> .page-header + div[role=form] > .web-form-wrapper
 		const $form = $(".web-form-wrapper").first().closest('[role="form"]');
 		$form.addClass("web-form");
 		const $head = $(".page-header, .page-header-actions-block, #introduction, [role=form] > hr");
 
-		// hero
-		const pills = [
-			c.submit_by ? `<span class="eicm-pill">📅 ${__("Please submit by")} <b>${esc(c.submit_by)}</b></span>` : "",
-			`<span class="eicm-pill">⏱ ${__("About 5 minutes")}</span>`,
-			`<span class="eicm-pill">📄 ${__("2 documents · PDF, JPG or PNG")}</span>`,
-		].join("");
-		const $hero = $(`
-			<div class="eicm-hero"><div class="eicm-hero-inner">
-				${c.logo ? `<div class="eicm-logo"><img src="${esc(c.logo)}" alt=""></div>` : ""}
-				<div>
-					<div class="eicm-company">${esc(c.name)}</div>
-					<h1>${__("UAE e-Invoicing — Customer Master Data Form")}</h1>
-					<p>${__("Please complete all fields below and attach the required documents. This information is used to set up your organisation in our e-Invoicing master data under the UAE e-Invoicing framework (UAE Ministry of Finance / Federal Tax Authority), so that invoices can be exchanged and routed correctly.")}</p>
-					<div class="eicm-pills">${pills}</div>
-				</div>
-			</div></div>`);
+		const $hero = $(`<div class="eicm-hero"><div class="eicm-hero-inner"></div></div>`);
 		$head.hide();
 		const $container = $(".page_content").first();
 		($container.length ? $container : $form).before($hero);
@@ -188,36 +187,11 @@ function init(wf) {
 		const $shell = $(`<div class="eicm-shell"><aside class="eicm-aside"></aside><main class="eicm-main"></main></div>`);
 		$form.before($shell);
 		$shell.find(".eicm-main").append($form);
-
-		// sidebar
-		const nav = SECTIONS.map((s, i) =>
-			`<a class="eicm-nav" data-sec="${s.fn}" href="#"><span class="eicm-num">${i + 1}</span>${s.label}</a>`).join("");
-		const details = c.name ? `
-			<div class="eicm-card eicm-details">
-				<h6>${__("Our details, for your records")}</h6>
-				<label>${__("Entity")}</label><div>${esc(c.name)}</div>
-				${c.tin ? `<label>TIN</label><div>${esc(c.tin)}</div>` : ""}
-				${c.trn ? `<label>TRN</label><div>${esc(c.trn)}</div>` : ""}
-				${c.peppol ? `<label>${__("Peppol Participant ID")}</label><div>${esc(c.peppol)}</div>` : ""}
-			</div>` : "";
-		const help = c.support_email ? `
-			<div class="eicm-card eicm-help">
-				<h6>${__("Need help?")}</h6>
-				<p>${__("E-mail")} <a href="mailto:${esc(c.support_email)}">${esc(c.support_email)}</a> ${__("and we will get back to you.")}</p>
-			</div>` : "";
-		// progress / section-navigation card removed on request
-		if (details || help) $shell.find(".eicm-aside").html(`${details}${help}`);
-		else $shell.addClass("eicm-no-aside").find(".eicm-aside").remove();
 		$shell.on("click", ".eicm-nav", function (e) {
 			e.preventDefault();
 			const $s = sectionEl($(this).data("sec"));
 			if ($s.length) window.scrollTo({ top: $s.offset().top - 20, behavior: "smooth" });
 		});
-
-		// previous submission banner
-		if (info.last_submitted) {
-			$form.before(`<div class="eicm-banner">ℹ️ ${__("We received a form from you on <b>{0}</b> (UAE time). Fill this one in only if something changed: we keep every form you send.", [esc(info.last_submitted)])}</div>`);
-		}
 
 		// section cards with numbers + subtitles
 		$form.find(".form-section").addClass("eicm-cont");
@@ -242,10 +216,9 @@ function init(wf) {
 			}
 		});
 
-		// declaration text above the checkbox
-		const decl = __("I confirm that the information provided in this form is accurate, complete and current; that I am authorised to submit it on behalf of the organisation named above; and that I will notify {0} of any changes to our tax registration number or business details that may affect e-Invoicing.", [esc(c.name || __("us"))]);
+		// declaration text above the checkbox (company name filled in later)
 		const agree = field("agree_declaration");
-		if (agree) $(agree.wrapper || agree.$wrapper).before(`<div class="eicm-decl">${decl}</div>`);
+		if (agree) $(agree.wrapper || agree.$wrapper).before(`<div class="eicm-decl"></div>`);
 
 		// registration type as two cards
 		build_reg_cards();
@@ -258,6 +231,55 @@ function init(wf) {
 		$form.on("change input", "input, select, textarea", () => setTimeout(update_progress, 50));
 		$(document).on("click", ".eicm-regcard", () => setTimeout(update_progress, 50));
 		setInterval(update_progress, 1500); // catches file uploads
+
+		fill_company();
+	}
+
+	// hero text, "our details" sidebar, declaration and banner: re-run once the link lookup answers
+	function fill_company() {
+		const c = info.company || {};
+		const pills = [
+			c.submit_by ? `<span class="eicm-pill">📅 ${__("Please submit by")} <b>${esc(c.submit_by)}</b></span>` : "",
+			`<span class="eicm-pill">⏱ ${__("About 5 minutes")}</span>`,
+			`<span class="eicm-pill">📄 ${__("2 documents · PDF, JPG or PNG")}</span>`,
+		].join("");
+		$(".eicm-hero-inner").html(`
+				${c.logo ? `<div class="eicm-logo"><img src="${esc(c.logo)}" alt=""></div>` : ""}
+				<div>
+					${c.name ? `<div class="eicm-company">${esc(c.name)}</div>` : ""}
+					<h1>${__("UAE e-Invoicing — Customer Master Data Form")}</h1>
+					<p>${__("Please complete all fields below and attach the required documents. This information is used to set up your organisation in our e-Invoicing master data under the UAE e-Invoicing framework (UAE Ministry of Finance / Federal Tax Authority), so that invoices can be exchanged and routed correctly.")}</p>
+					<div class="eicm-pills">${pills}</div>
+				</div>`);
+		const $shell = $(".eicm-shell");
+		const $form = $shell.find(".eicm-main").children().first();
+
+		// sidebar
+		const details = c.name ? `
+			<div class="eicm-card eicm-details">
+				<h6>${__("Our details, for your records")}</h6>
+				<label>${__("Entity")}</label><div>${esc(c.name)}</div>
+				${c.tin ? `<label>TIN</label><div>${esc(c.tin)}</div>` : ""}
+				${c.trn ? `<label>TRN</label><div>${esc(c.trn)}</div>` : ""}
+				${c.peppol ? `<label>${__("Peppol Participant ID")}</label><div>${esc(c.peppol)}</div>` : ""}
+			</div>` : "";
+		const help = c.support_email ? `
+			<div class="eicm-card eicm-help">
+				<h6>${__("Need help?")}</h6>
+				<p>${__("E-mail")} <a href="mailto:${esc(c.support_email)}">${esc(c.support_email)}</a> ${__("and we will get back to you.")}</p>
+			</div>` : "";
+		// progress / section-navigation card removed on request
+		$shell.find(".eicm-aside").html(`${details}${help}`);
+		$shell.toggleClass("eicm-no-aside", !(details || help));
+
+		// previous submission banner
+		$(".eicm-banner").remove();
+		if (info.last_submitted) {
+			$form.before(`<div class="eicm-banner">ℹ️ ${__("We received a form from you on <b>{0}</b> (UAE time). Fill this one in only if something changed: we keep every form you send.", [esc(info.last_submitted)])}</div>`);
+		}
+
+		const decl = __("I confirm that the information provided in this form is accurate, complete and current; that I am authorised to submit it on behalf of the organisation named above; and that I will notify {0} of any changes to our tax registration number or business details that may affect e-Invoicing.", [esc(c.name || __("us"))]);
+		$(".eicm-decl").html(decl);
 	}
 
 	function build_reg_cards() {

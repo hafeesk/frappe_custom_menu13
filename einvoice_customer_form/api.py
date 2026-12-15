@@ -43,7 +43,11 @@ def _customer_from_key(key):
 @rate_limit(limit=30, seconds=60)
 def get_link_info(key=None):
 	"""Sidebar details, previous-submission banner and prefill for a request key."""
-	company = _company_details()
+	try:
+		company = _company_details()
+	except Exception:
+		frappe.log_error(frappe.get_traceback(), "e-Invoicing form: company details")
+		company = {}
 	customer_name = _customer_from_key(key)
 	customer = frappe.db.get_value("Customer", customer_name, ["name", "customer_name", "tax_id"], as_dict=True) if customer_name else None
 	if not customer:
