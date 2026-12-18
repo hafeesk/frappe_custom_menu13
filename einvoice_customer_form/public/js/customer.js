@@ -1,10 +1,27 @@
-frappe.ui.form.on("Customer", {
-	refresh(frm) {
-		if (frm.is_new()) return;
+// Added on refresh AND again after a short delay, so the buttons survive another
+// script that throws earlier in the refresh chain or calls frm.clear_custom_buttons().
+function add_einvoice_buttons(frm) {
+	if (!frm || frm.is_new() || frm.doctype !== "Customer") return;
+	try {
 		frm.add_custom_button(__("e-Invoicing Form Link"), () => show_link(frm), __("Actions"));
 		frm.add_custom_button(__("e-Invoicing Submissions"), () =>
 			frappe.set_route("List", "E-Invoicing Customer Master", { customer: frm.doc.name }), __("View"));
+	} catch (e) {
+		console.error("e-Invoicing buttons:", e);
+	}
+}
+
+frappe.ui.form.on("Customer", {
+	onload_post_render: add_einvoice_buttons,
+	refresh(frm) {
+		add_einvoice_buttons(frm);
+		setTimeout(() => add_einvoice_buttons(frm), 500);
 	},
+});
+
+// Fallback if another handler throws before ours runs: re-check whenever a Customer form is shown.
+$(document).on("form-refresh", (e, frm) => {
+	if (frm && frm.doctype === "Customer") setTimeout(() => add_einvoice_buttons(frm), 700);
 });
 
 function show_link(frm, regenerate = 0) {
