@@ -165,6 +165,16 @@ class EInvoicingCustomerMaster(Document):
 			cust.tax_id = self.trn
 		cust.einvoice_tin = self.tin
 		cust.einvoice_peppol_id = self.peppol_participant_id
+		# einvoicev13 (einvoice_erpgulf) Customer fields, filled only where that app is installed
+		reg_types = {"Trade License (TL)": "Commercial/Trade license", "Cabinet Decision (CD)": "Cabinet decision"}
+		for field, value in {
+			"custom_peppol_id": self.peppol_participant_id,
+			"custom_trade_license_number": self.tl_cd_number,
+			"custom_legal_registration_identifier_type": reg_types.get(self.registration_type),
+			"custom_legal_registration_authority": self.issuing_authority,
+		}.items():
+			if value and cust.meta.has_field(field):
+				cust.set(field, value)
 		cust.save()
 
 		country = self.country if frappe.db.exists("Country", self.country) else "United Arab Emirates"
