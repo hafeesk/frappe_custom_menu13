@@ -28,9 +28,9 @@ You don't need `bench build`, because the web form's CSS and JS sit next to its 
    ```
 
 ## Use
-- On a **Customer**, go to Actions → **e-Invoicing Form Link**, then copy the link or email it. If you regenerate the link, the old one stops working.
-- Every submission is kept in **E-Invoicing Customer Master**. Customer → View → **e-Invoicing Submissions** lists them.
-- On a submission, click **Apply to Customer**. This writes the TRN, TIN and Peppol ID and creates or updates the billing Address and Contact.
+- On a **Customer** or **Supplier**, go to Actions → **e-Invoicing Form Link**, then copy the link or email it. If you regenerate the link, the old one stops working.
+- Every submission is kept in **E-Invoicing Customer Master**. Customer/Supplier → View → **e-Invoicing Submissions** lists them.
+- On a submission, click **Apply to Customer** (or **Apply to Supplier**). This writes the TRN, TIN and Peppol ID and creates or updates the billing Address and Contact.
 - A wrong or old link shows the "This link is not valid" page.
 
 ## Validation (server side)

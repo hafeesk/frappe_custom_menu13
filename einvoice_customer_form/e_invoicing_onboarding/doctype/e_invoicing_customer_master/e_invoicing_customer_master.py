@@ -81,12 +81,16 @@ class EInvoicingCustomerMaster(Document):
 					self.db_set(field, new.file_url, update_modified=False)
 
 	def resolve_customer(self):
-		"""The customer always comes from the secret ref token, never from browser input."""
+		"""The Customer or Supplier always comes from the secret ref token, never from browser input."""
 		if frappe.session.user == "Guest" or self.ref:
-			self.customer = frappe.db.get_value("Customer", {"einvoice_ref": self.ref}, "name") if self.ref else None
+			from einvoice_customer_form.api import party_from_key
+
+			party_type, name = party_from_key(self.ref)
+			self.customer = name if party_type == "Customer" else None
+			self.supplier = name if party_type == "Supplier" else None
 
 	def validate_customer(self):
-		if frappe.session.user == "Guest" and not self.customer:
+		if frappe.session.user == "Guest" and not (self.customer or self.supplier):
 			frappe.throw(_("This link is not valid. Please open the form using the link in your email."),
 				frappe.PermissionError)
 
@@ -155,12 +159,21 @@ class EInvoicingCustomerMaster(Document):
 	# ------------------------------------------------------------------
 	@frappe.whitelist()
 	def apply_to_customer(self):
-		"""Copy the submitted data onto the Customer, its billing Address and Contact."""
 		frappe.only_for(("System Manager", "Accounts Manager", "Sales Manager"))
 		if not self.customer:
 			frappe.throw(_("No customer is linked to this form."))
+		return self.apply_to_party("Customer", self.customer)
 
-		cust = frappe.get_doc("Customer", self.customer)
+	@frappe.whitelist()
+	def apply_to_supplier(self):
+		frappe.only_for(("System Manager", "Accounts Manager", "Purchase Manager"))
+		if not self.supplier:
+			frappe.throw(_("No supplier is linked to this form."))
+		return self.apply_to_party("Supplier", self.supplier)
+
+	def apply_to_party(self, party_type, party_name):
+		"""Copy the submitted data onto the Customer/Supplier, its billing Address and Contact."""
+		cust = frappe.get_doc(party_type, party_name)
 		if self.trn:
 			cust.tax_id = self.trn
 		cust.einvoice_tin = self.tin
@@ -179,10 +192,10 @@ class EInvoicingCustomerMaster(Document):
 
 		country = self.country if frappe.db.exists("Country", self.country) else "United Arab Emirates"
 		addr_name = frappe.db.get_value("Dynamic Link",
-			{"link_doctype": "Customer", "link_name": cust.name, "parenttype": "Address"}, "parent")
+			{"link_doctype": party_type, "link_name": cust.name, "parenttype": "Address"}, "parent")
 		addr = frappe.get_doc("Address", addr_name) if addr_name else frappe.new_doc("Address")
 		addr.update({
-			"address_title": self.legal_name or cust.customer_name,
+			"address_title": self.legal_name or cust.get("customer_name") or cust.get("supplier_name"),
 			"address_type": "Billing",
 			"address_line1": self.building_name,
 			"address_line2": self.street,
@@ -194,7 +207,7 @@ class EInvoicingCustomerMaster(Document):
 			"is_primary_address": 1,
 		})
 		if not addr_name:
-			addr.append("links", {"link_doctype": "Customer", "link_name": cust.name})
+			addr.append("links", {"link_doctype": party_type, "link_name": cust.name})
 		addr.save()
 
 		contact_name = frappe.db.get_value("Contact Email", {"email_id": self.email_id}, "parent")
@@ -204,9 +217,9 @@ class EInvoicingCustomerMaster(Document):
 			contact.add_email(self.email_id, is_primary=1)
 			if self.mobile_no:
 				contact.add_phone(self.mobile_no, is_primary_mobile_no=1)
-		if not any(l.link_doctype == "Customer" and l.link_name == cust.name for l in contact.links):
-			contact.append("links", {"link_doctype": "Customer", "link_name": cust.name})
+		if not any(l.link_doctype == party_type and l.link_name == cust.name for l in contact.links):
+			contact.append("links", {"link_doctype": party_type, "link_name": cust.name})
 		contact.save()
 
 		self.db_set("status", "Applied")
-		return {"customer": cust.name, "address": addr.name, "contact": contact.name}
+		return {"party_type": party_type, "party": cust.name, "address": addr.name, "contact": contact.name}

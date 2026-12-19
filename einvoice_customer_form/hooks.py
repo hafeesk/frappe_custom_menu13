@@ -10,4 +10,4 @@ required_apps = ["erpnext"]
 after_install = "einvoice_customer_form.install.after_install"
 after_migrate = "einvoice_customer_form.install.after_install"
 
-doctype_js = {"Customer": "public/js/customer.js"}
+doctype_js = {"Customer": "public/js/party.js", "Supplier": "public/js/party.js"}

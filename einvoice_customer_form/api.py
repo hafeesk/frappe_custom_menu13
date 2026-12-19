@@ -1,6 +1,7 @@
 import secrets
 
 import frappe
+from frappe import _
 from frappe.rate_limiter import rate_limit
 from frappe.utils import format_datetime, formatdate, get_url
 
@@ -33,10 +34,18 @@ def _company_details():
 	}
 
 
-def _customer_from_key(key):
+PARTY_TYPES = {"Customer": "customer_name", "Supplier": "supplier_name"}
+
+
+def party_from_key(key):
+	"""(doctype, name) of the Customer or Supplier that owns a form token, else (None, None)."""
 	if not key or not isinstance(key, str):
-		return None
-	return frappe.db.get_value("Customer", {"einvoice_ref": key}, "name")
+		return None, None
+	for dt in PARTY_TYPES:
+		name = frappe.db.get_value(dt, {"einvoice_ref": key}, "name")
+		if name:
+			return dt, name
+	return None, None
 
 
 @frappe.whitelist(allow_guest=True, methods=["GET", "POST"])
@@ -48,12 +57,14 @@ def get_link_info(key=None):
 	except Exception:
 		frappe.log_error(frappe.get_traceback(), "e-Invoicing form: company details")
 		company = {}
-	customer_name = _customer_from_key(key)
-	customer = frappe.db.get_value("Customer", customer_name, ["name", "customer_name", "tax_id"], as_dict=True) if customer_name else None
-	if not customer:
+	party_type, party_name = party_from_key(key)
+	party = frappe.db.get_value(party_type, party_name, ["name", PARTY_TYPES[party_type], "tax_id"],
+		as_dict=True) if party_name else None
+	if not party:
 		return {"valid": False, "company": company}
+	party.display_name = party.get(PARTY_TYPES[party_type]) or party.name
 
-	last = frappe.get_all(DT, filters={"customer": customer.name}, fields=["name", "submitted_on"],
+	last = frappe.get_all(DT, filters={party_type.lower(): party.name}, fields=["name", "submitted_on"],
 		order_by="creation desc", limit=1)
 	last_submitted = None
 	if last:
@@ -62,26 +73,29 @@ def get_link_info(key=None):
 		if prefill.get("expected_go_live_date"):
 			prefill["expected_go_live_date"] = str(prefill["expected_go_live_date"])
 	else:
-		trn = (customer.tax_id or "").replace(" ", "")
-		prefill = {"legal_name": customer.customer_name}
+		trn = (party.tax_id or "").replace(" ", "")
+		prefill = {"legal_name": party.display_name}
 		if len(trn) == 15 and trn.isdigit():
 			prefill.update({"trn": trn, "tin": trn[:10], "peppol_participant_id": f"0235:{trn[:10]}"})
 
 	return {
 		"valid": True,
 		"company": company,
-		"customer_name": customer.customer_name,
+		"customer_name": party.display_name,
 		"last_submitted": last_submitted,
 		"prefill": {k: v for k, v in prefill.items() if v},
 	}
 
 
 @frappe.whitelist(methods=["POST"])
-def get_form_link(customer, regenerate=0):
-	"""Return (creating if needed) the customer's private form link."""
-	frappe.has_permission("Customer", "write", customer, throw=True)
-	key = frappe.db.get_value("Customer", customer, "einvoice_ref")
+def get_form_link(party=None, party_type="Customer", regenerate=0, customer=None):
+	"""Return (creating if needed) the Customer's or Supplier's private form link."""
+	party = party or customer
+	if party_type not in PARTY_TYPES or not party:
+		frappe.throw(_("Choose a Customer or Supplier."))
+	frappe.has_permission(party_type, "write", party, throw=True)
+	key = frappe.db.get_value(party_type, party, "einvoice_ref")
 	if not key or int(regenerate):
 		key = secrets.token_urlsafe(32)
-		frappe.db.set_value("Customer", customer, "einvoice_ref", key)
+		frappe.db.set_value(party_type, party, "einvoice_ref", key)
 	return get_url(f"/{WEB_FORM}?new=1&ref={key}")

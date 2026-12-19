@@ -1,7 +1,6 @@
 from frappe.custom.doctype.custom_field.custom_field import create_custom_fields
 
-CUSTOM_FIELDS = {
-	"Customer": [
+PARTY_FIELDS = [
 		{
 			"fieldname": "einvoice_section", "fieldtype": "Section Break",
 			"label": "UAE e-Invoicing", "insert_after": "tax_id", "collapsible": 1,
@@ -14,8 +13,8 @@ CUSTOM_FIELDS = {
 			"insert_after": "einvoice_col", "read_only": 1, "unique": 1, "no_copy": 1,
 			"print_hide": 1, "search_index": 1,
 		},
-	]
-}
+]
+CUSTOM_FIELDS = {"Customer": PARTY_FIELDS, "Supplier": PARTY_FIELDS}
 
 
 def after_install():
